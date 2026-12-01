@@ -1,4 +1,4 @@
-{
+﻿{
     "name": "Game.ItemDetails",
     "rootNamespace": "",
     "references": [
@@ -6,6 +6,7 @@
         "Game.Inventory",
         "Game.Items",
         "Game.Shared",
+        "Game.UI",
         "Game.World",
         "Unity.TextMeshPro"
     ],

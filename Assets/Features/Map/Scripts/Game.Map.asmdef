@@ -6,6 +6,7 @@
         "Game.GameFlow",
         "Game.Inventory",
         "Game.Items",
+        "Game.Shared",
         "Game.UI",
         "Unity.TextMeshPro",
         "UnityEngine.UI"

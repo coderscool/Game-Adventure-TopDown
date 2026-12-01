@@ -2,15 +2,12 @@
 using UnityEngine;
 using UnityEngine.Serialization;
 using Game.Features.Inventory.Views;
-using Game.Features.World;
+using Game.Features.UI;
 
 namespace Game.Features.ItemDetails
 {
     public class ItemInfo : MonoBehaviour
     {
-        private const string UseTargetScene = "SampleScene";
-        private const string UseTargetSpawnId = "Map2";
-
         [FormerlySerializedAs("nameText")]
         [SerializeField] private TMP_Text _nameText;
 
@@ -39,8 +36,9 @@ namespace Game.Features.ItemDetails
         // Bound to a UnityEvent in the GameStart scene - keep the name.
         public void Use()
         {
-            if (TeleportManager.Instance != null)
-                TeleportManager.Instance.Teleport(UseTargetScene, UseTargetSpawnId);
+            // Using a compass opens the world map, where the player picks where to go.
+            if (UIManager.Instance != null)
+                UIManager.Instance.ToggleMap();
         }
 
         public void Clear()

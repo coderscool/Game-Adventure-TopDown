@@ -26,7 +26,9 @@ MonoBehaviour:
     _consumeOnTurnIn: 1
   _reward:
     _gold: 50
-    _exp: 20
+    _experience: 50
+    _unlockPoints: 20
+    _upgradePoints: 0
     _items: []
   _offerLines: []
   _inProgressLines: []

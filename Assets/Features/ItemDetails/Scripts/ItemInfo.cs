@@ -2,18 +2,25 @@
 using UnityEngine;
 using UnityEngine.Serialization;
 using Game.Features.Inventory.Views;
+using Game.Features.Items;
 using Game.Features.UI;
 
 namespace Game.Features.ItemDetails
 {
     public class ItemInfo : MonoBehaviour
     {
+        private static readonly Color BlockedColor = new Color(1f, 0.45f, 0.45f, 1f);
+
         [FormerlySerializedAs("nameText")]
         [SerializeField] private TMP_Text _nameText;
+
+        private ItemData _selected;
+        private Color _normalColor;
 
         private void Awake()
         {
             ItemUI.Clicked += Show;
+            _normalColor = _nameText.color;
             Clear();
         }
 
@@ -30,19 +37,46 @@ namespace Game.Features.ItemDetails
                 return;
             }
 
-            _nameText.text = itemUI.Data.ItemName;
+            _selected = itemUI.Data;
+            Show(_selected);
         }
 
         // Bound to a UnityEvent in the GameStart scene - keep the name.
         public void Use()
         {
+            if (_selected == null)
+                return;
+
+            if (!ItemRules.CanUse(_selected))
+            {
+                Show(_selected);
+                Debug.Log(ItemRules.RequirementText(_selected));
+                return;
+            }
+
             // Using a compass opens the world map, where the player picks where to go.
-            if (UIManager.Instance != null)
-                UIManager.Instance.ToggleMap();
+            if (_selected is CompassItem)
+            {
+                if (UIManager.Instance != null)
+                    UIManager.Instance.ToggleMap();
+
+                return;
+            }
+
+            Debug.Log($"{_selected.ItemName} has no use effect yet.");
+        }
+
+        private void Show(ItemData item)
+        {
+            string requirement = ItemRules.CanUse(item) ? string.Empty : ItemRules.RequirementText(item);
+            _nameText.text = string.IsNullOrEmpty(requirement) ? item.ItemName : item.ItemName + "\n" + requirement;
+            _nameText.color = string.IsNullOrEmpty(requirement) ? _normalColor : BlockedColor;
         }
 
         public void Clear()
         {
+            _selected = null;
+            _nameText.color = _normalColor;
             _nameText.text = string.Empty;
         }
     }

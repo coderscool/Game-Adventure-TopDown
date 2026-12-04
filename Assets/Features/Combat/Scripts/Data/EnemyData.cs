@@ -1,5 +1,6 @@
-﻿using System.Collections.Generic;
-using UnityEngine;
+﻿using UnityEngine;
+using UnityEngine.Serialization;
+using Game.Features.Loot.Data;
 
 namespace Game.Features.Combat.Data
 {
@@ -38,8 +39,16 @@ namespace Game.Features.Combat.Data
         [Header("Rewards")]
         [SerializeField] private int _goldMin = 3;
         [SerializeField] private int _goldMax = 8;
-        [SerializeField] private int _exp = 5;
-        [SerializeField] private List<EnemyDrop> _drops = new List<EnemyDrop>();
+        [Tooltip("Experience towards the player's next level.")]
+        [SerializeField] private int _experience = 10;
+        [Tooltip("Points spent to unlock skills and to upgrade them.")]
+        [FormerlySerializedAs("_exp")]
+        [SerializeField] private int _unlockPoints = 5;
+        [Tooltip("Points spent to raise max health, energy and spirit. Usually 0: levelling up gives these.")]
+        [SerializeField] private int _upgradePoints;
+        [Tooltip("Items dropped on death. Create from Create > Loot > Loot Table.")]
+        [SerializeField] private LootTable _lootTable;
+        [SerializeField] private DropMode _dropMode = DropMode.Ground;
 
         public string EnemyId => _enemyId;
         public string DisplayName => _displayName;
@@ -55,7 +64,10 @@ namespace Game.Features.Combat.Data
         public float AttackKnockback => _attackKnockback;
         public int GoldMin => _goldMin;
         public int GoldMax => Mathf.Max(_goldMin, _goldMax);
-        public int Exp => _exp;
-        public IReadOnlyList<EnemyDrop> Drops => _drops;
+        public int Experience => _experience;
+        public int UnlockPoints => _unlockPoints;
+        public int UpgradePoints => _upgradePoints;
+        public LootTable LootTable => _lootTable;
+        public DropMode DropMode => _dropMode;
     }
 }

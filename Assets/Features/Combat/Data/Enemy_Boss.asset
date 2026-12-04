@@ -26,5 +26,7 @@ MonoBehaviour:
   _attackKnockback: 9
   _goldMin: 80
   _goldMax: 120
-  _exp: 100
+  _experience: 150
+  _unlockPoints: 30
+  _upgradePoints: 0
   _drops: []

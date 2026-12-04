@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7df3efa7cb642edad2b0f5881b52700, type: 3}
+  m_Name: Skill_PowerSlash
+  m_EditorClassIdentifier: 
+  _skillId: power_slash
+  _displayName: Chém mạnh
+  _description: Chém một nhát rộng phía trước.
+  _icon: {fileID: 0}
+  _unlockCost: 5
+  _effect: 0
+  _resource: 0
+  _levels:
+  - _upgradeCost: 0
+    _resourceCost: 15
+    _cooldownSeconds: 4
+    _power: 25
+    _range: 2.2
+  - _upgradeCost: 2
+    _resourceCost: 15
+    _cooldownSeconds: 3.5
+    _power: 40
+    _range: 2.6
+  - _upgradeCost: 3
+    _resourceCost: 18
+    _cooldownSeconds: 3
+    _power: 60
+    _range: 3

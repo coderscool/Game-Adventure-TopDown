@@ -429,7 +429,9 @@ namespace Game.Features.Quest.Systems
             if (player != null)
             {
                 player.Gold += reward.Gold;
-                player.Exp += reward.Exp;
+                player.AddExp(reward.Experience);
+                player.UnlockPoints += reward.UnlockPoints;
+                player.UpgradePoints += reward.UpgradePoints;
             }
 
             if (PlayerInventory == null)

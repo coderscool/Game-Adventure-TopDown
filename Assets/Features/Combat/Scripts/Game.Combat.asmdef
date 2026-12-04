@@ -6,6 +6,7 @@
         "Game.GameFlow",
         "Game.Inventory",
         "Game.Items",
+        "Game.Loot",
         "Game.Quest",
         "Game.Save",
         "Game.Shared",

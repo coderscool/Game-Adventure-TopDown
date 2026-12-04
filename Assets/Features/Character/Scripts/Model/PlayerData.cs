@@ -7,8 +7,12 @@ namespace Game.Features.Character.Model
     public class PlayerData
     {
         public int gold;
+        // exp = unlock points, exps = upgrade points (names kept so old saves still load).
+        // level (0 in old saves = level 1) and experience are newer.
         public int exp;
         public int exps;
+        public int level;
+        public int experience;
 
         public float maxHp;
         public float hp;
@@ -25,8 +29,10 @@ namespace Game.Features.Character.Model
         public PlayerData(IPlayerState player)
         {
             gold = player.Gold;
-            exp = player.Exp;
-            exps = player.Exps;
+            exp = player.UnlockPoints;
+            exps = player.UpgradePoints;
+            level = player.Level;
+            experience = player.Exp;
             maxHp = player.MaxHp;
             hp = player.Hp;
             maxEnergy = player.MaxEnergy;
@@ -46,8 +52,10 @@ namespace Game.Features.Character.Model
                 return;
 
             player.Gold = gold;
-            player.Exp = exp;
-            player.Exps = exps;
+            player.UnlockPoints = exp;
+            player.UpgradePoints = exps;
+            player.Level = Mathf.Max(1, level);
+            player.Exp = experience;
             player.MaxHp = maxHp;
             player.Hp = hp;
             player.MaxEnergy = maxEnergy;

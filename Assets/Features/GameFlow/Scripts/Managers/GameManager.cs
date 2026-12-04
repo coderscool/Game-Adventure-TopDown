@@ -7,6 +7,7 @@ using Game.Features.Quest.Systems;
 using Game.Features.Save;
 using Game.Features.Save.Interfaces;
 using Game.Features.Save.Services;
+using Game.Features.Skills.Systems;
 using Game.Features.World;
 
 namespace Game.Features.GameFlow.Managers
@@ -64,7 +65,7 @@ namespace Game.Features.GameFlow.Managers
                 return;
             }
 
-            bool hasSave = _gameLoadService.TryRestoreFromSave(Player.Instance, InventoryController.Instance, QuestManager.Instance);
+            bool hasSave = _gameLoadService.TryRestoreFromSave(Player.Instance, InventoryController.Instance, QuestManager.Instance, SkillManager.Instance);
 
             if (!hasSave)
             {
@@ -142,7 +143,7 @@ namespace Game.Features.GameFlow.Managers
         public bool SaveGame()
         {
             return _saveGameService != null
-                && _saveGameService.TrySave(Player.Instance, InventoryController.Instance, QuestManager.Instance);
+                && _saveGameService.TrySave(Player.Instance, InventoryController.Instance, QuestManager.Instance, SkillManager.Instance);
         }
 
         /// <summary>Loads the map stored in the player's save/state, with the loading screen.</summary>
@@ -255,7 +256,7 @@ namespace Game.Features.GameFlow.Managers
 
             _autoSaveEnabled = false;   // keep the real save untouched while testing one scene
 
-            bool restored = _gameLoadService.TryRestoreFromSave(player, InventoryController.Instance, QuestManager.Instance);
+            bool restored = _gameLoadService.TryRestoreFromSave(player, InventoryController.Instance, QuestManager.Instance, SkillManager.Instance);
             if (!restored) player.Gold = _newGameGold;
 
             Scene scene = SceneManager.GetActiveScene();

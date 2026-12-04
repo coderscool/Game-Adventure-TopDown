@@ -5,6 +5,7 @@ using Game.Features.Inventory.Interfaces;
 using Game.Features.Quest.Interfaces;
 using Game.Features.Save.Data;
 using Game.Features.Save.Interfaces;
+using Game.Features.Skills.Interfaces;
 
 namespace Game.Features.Save.Services
 {
@@ -17,7 +18,7 @@ namespace Game.Features.Save.Services
             _storage = storage;
         }
 
-        public bool TrySave(IPlayerState player, IInventoryState inventory, IQuestState quests)
+        public bool TrySave(IPlayerState player, IInventoryState inventory, IQuestState quests, ISkillState skills)
         {
             if (player == null)
             {
@@ -29,7 +30,8 @@ namespace Game.Features.Save.Services
             {
                 player = new PlayerData(player),
                 inventory = inventory != null ? inventory.CaptureInventory() : new InventoryItemData[0],
-                quests = quests != null ? quests.CaptureQuests() : null
+                quests = quests != null ? quests.CaptureQuests() : null,
+                skills = skills != null ? skills.CaptureSkills() : null
             };
 
             return _storage.TrySave(data);

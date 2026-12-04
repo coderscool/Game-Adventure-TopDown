@@ -16,8 +16,8 @@ namespace Game.Features.Character.Systems
         public static event Action Warped;
 
         [FormerlySerializedAs("gold")] [SerializeField] private int _gold = 100;
-        [FormerlySerializedAs("exp")] [SerializeField] private int _exp;
-        [FormerlySerializedAs("exps")] [SerializeField] private int _exps;
+        [FormerlySerializedAs("exp")] [FormerlySerializedAs("_exp")] [SerializeField] private int _unlockPoints;
+        [FormerlySerializedAs("exps")] [FormerlySerializedAs("_exps")] [SerializeField] private int _upgradePoints;
 
         [FormerlySerializedAs("maxHp")] [SerializeField] private float _maxHp = 100f;
         [FormerlySerializedAs("hp")] [SerializeField] private float _hp = 100f;
@@ -29,15 +29,53 @@ namespace Game.Features.Character.Systems
         [FormerlySerializedAs("currentMapId")]
         [SerializeField] private string _currentMapId = "NoviceMap";
 
+        [Header("Level")]
+        [SerializeField] private int _level = 1;
+        [SerializeField] private int _experience;
+        [SerializeField] private int _maxLevel = 50;
+        [Tooltip("Experience needed to go from level 1 to level 2.")]
+        [SerializeField] private int _expToLevelTwo = 100;
+        [Tooltip("Each following level needs this much more experience.")]
+        [SerializeField] private int _expGrowthPerLevel = 50;
+        [Tooltip("Upgrade points given for every level gained.")]
+        [SerializeField] private int _upgradePointsPerLevel = 2;
+        [Tooltip("Health, energy and spirit are refilled when levelling up.")]
+        [SerializeField] private bool _refillOnLevelUp = true;
+
+        [Header("Stat upgrades (gained per upgrade point)")]
+        [SerializeField] private float _hpPerPoint = 10f;
+        [SerializeField] private float _energyPerPoint = 10f;
+        [SerializeField] private float _spiritPerPoint = 10f;
+
+        [Header("Regeneration (per second)")]
+        [SerializeField] private float _energyRegenPerSecond = 5f;
+        [SerializeField] private float _spiritRegenPerSecond = 1f;
+
         /// <summary>Raised whenever gold, exp or any stat changes (HUD listens to this).</summary>
         public event Action StatsChanged;
+
+        /// <summary>Raised after each level gained. Argument: the new level.</summary>
+        public event Action<int> LeveledUp;
 
         /// <summary>Raised once when Hp reaches 0.</summary>
         public event Action Died;
 
         public int Gold { get => _gold; set { _gold = Mathf.Max(0, value); StatsChanged?.Invoke(); } }
-        public int Exp { get => _exp; set { _exp = value; StatsChanged?.Invoke(); } }
-        public int Exps { get => _exps; set { _exps = value; StatsChanged?.Invoke(); } }
+        public int Level { get => _level; set { _level = Mathf.Clamp(value, 1, Mathf.Max(1, _maxLevel)); StatsChanged?.Invoke(); } }
+
+        /// <summary>Experience gathered towards the next level (resets on every level up).</summary>
+        public int Exp { get => _experience; set { _experience = Mathf.Max(0, value); StatsChanged?.Invoke(); } }
+
+        public int MaxLevel => _maxLevel;
+
+        /// <summary>Experience needed to leave the current level. 0 at the maximum level.</summary>
+        public int ExpToNextLevel => _level >= _maxLevel ? 0 : _expToLevelTwo + (_level - 1) * _expGrowthPerLevel;
+
+        /// <summary>Points spent to unlock skills and to upgrade them.</summary>
+        public int UnlockPoints { get => _unlockPoints; set { _unlockPoints = Mathf.Max(0, value); StatsChanged?.Invoke(); } }
+
+        /// <summary>Points spent to raise maximum health, energy and spirit.</summary>
+        public int UpgradePoints { get => _upgradePoints; set { _upgradePoints = Mathf.Max(0, value); StatsChanged?.Invoke(); } }
 
         public float MaxHp
         {
@@ -81,6 +119,75 @@ namespace Game.Features.Character.Systems
             set { _spirit = Mathf.Clamp(value, 0f, _maxSpirit); StatsChanged?.Invoke(); }
         }
 
+        /// <summary>Adds experience and levels up as many times as it pays for. Each level gives upgrade points.</summary>
+        public void AddExp(int amount)
+        {
+            if (amount <= 0 || _level >= _maxLevel)
+                return;
+
+            _experience += amount;
+
+            while (_level < _maxLevel && _experience >= ExpToNextLevel)
+            {
+                _experience -= ExpToNextLevel;
+                _level++;
+                _upgradePoints += _upgradePointsPerLevel;
+
+                if (_refillOnLevelUp)
+                {
+                    _hp = _maxHp;
+                    _energy = _maxEnergy;
+                    _spirit = _maxSpirit;
+                }
+
+                LeveledUp?.Invoke(_level);
+            }
+
+            if (_level >= _maxLevel)
+                _experience = 0;
+
+            StatsChanged?.Invoke();
+        }
+
+        /// <summary>Spends one upgrade point to raise a maximum stat. Returns false when there are no points.</summary>
+        public bool TryUpgradeStat(PlayerStat stat)
+        {
+            if (_upgradePoints < 1)
+                return false;
+
+            _upgradePoints--;
+
+            switch (stat)
+            {
+                case PlayerStat.Hp:
+                    _maxHp += _hpPerPoint;
+                    _hp = Mathf.Min(_maxHp, _hp + _hpPerPoint);
+                    break;
+                case PlayerStat.Energy:
+                    _maxEnergy += _energyPerPoint;
+                    _energy = Mathf.Min(_maxEnergy, _energy + _energyPerPoint);
+                    break;
+                case PlayerStat.Spirit:
+                    _maxSpirit += _spiritPerPoint;
+                    _spirit = Mathf.Min(_maxSpirit, _spirit + _spiritPerPoint);
+                    break;
+            }
+
+            StatsChanged?.Invoke();
+            return true;
+        }
+
+        /// <summary>How much one upgrade point adds to a stat (for button labels).</summary>
+        public float GainPerPoint(PlayerStat stat)
+        {
+            switch (stat)
+            {
+                case PlayerStat.Hp: return _hpPerPoint;
+                case PlayerStat.Energy: return _energyPerPoint;
+                default: return _spiritPerPoint;
+            }
+        }
+
         public void TakeDamage(float amount) { if (amount > 0f) Hp -= amount; }
         public void Heal(float amount) { if (amount > 0f) Hp += amount; }
 
@@ -89,6 +196,14 @@ namespace Game.Features.Character.Systems
         {
             if (amount < 0f || _energy < amount) return false;
             Energy -= amount;
+            return true;
+        }
+
+        /// <summary>Returns false (and spends nothing) when there is not enough spirit.</summary>
+        public bool TrySpendSpirit(float amount)
+        {
+            if (amount < 0f || _spirit < amount) return false;
+            Spirit -= amount;
             return true;
         }
 
@@ -113,6 +228,29 @@ namespace Game.Features.Character.Systems
 
             Instance = this;
             DontDestroyOnLoad(gameObject);
+        }
+
+        private void Update()
+        {
+            if (_hp <= 0f)
+                return;
+
+            bool changed = false;
+
+            if (_energy < _maxEnergy && _energyRegenPerSecond > 0f)
+            {
+                _energy = Mathf.Min(_maxEnergy, _energy + _energyRegenPerSecond * Time.deltaTime);
+                changed = true;
+            }
+
+            if (_spirit < _maxSpirit && _spiritRegenPerSecond > 0f)
+            {
+                _spirit = Mathf.Min(_maxSpirit, _spirit + _spiritRegenPerSecond * Time.deltaTime);
+                changed = true;
+            }
+
+            if (changed)
+                StatsChanged?.Invoke();
         }
 
         /// <summary>Moves the player instantly and notifies listeners (e.g. the camera).</summary>

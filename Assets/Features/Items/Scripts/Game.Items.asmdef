@@ -1,7 +1,9 @@
 {
     "name": "Game.Items",
     "rootNamespace": "",
-    "references": [],
+    "references": [
+        "Game.Skills"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

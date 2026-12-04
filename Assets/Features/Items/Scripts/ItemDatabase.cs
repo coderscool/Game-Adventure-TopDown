@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -33,6 +33,14 @@ namespace Game.Features.Items
 
         private void BuildLookup()
         {
+            // Every item asset inside any Resources folder is found automatically (put new items in
+            // Features/Items/Resources/Items). The list above is still honoured for items kept elsewhere.
+            foreach (ItemData item in Resources.LoadAll<ItemData>(string.Empty))
+            {
+                if (item != null && !string.IsNullOrEmpty(item.ItemId))
+                    _itemsById[item.ItemId] = item;
+            }
+
             foreach (ItemData item in _items)
             {
                 if (item == null || string.IsNullOrEmpty(item.ItemId))

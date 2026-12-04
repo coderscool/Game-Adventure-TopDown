@@ -26,7 +26,9 @@ MonoBehaviour:
     _consumeOnTurnIn: 0
   _reward:
     _gold: 100
-    _exp: 50
+    _experience: 100
+    _unlockPoints: 50
+    _upgradePoints: 0
     _items: []
   _offerLines:
   - "Cháu à, ta đang cần một chiếc la bàn để định hướng ra đảo."

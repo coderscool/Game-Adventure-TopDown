@@ -5,6 +5,7 @@ using Game.Features.Inventory.Interfaces;
 using Game.Features.Quest.Interfaces;
 using Game.Features.Save.Data;
 using Game.Features.Save.Interfaces;
+using Game.Features.Skills.Interfaces;
 
 namespace Game.Features.Save.Services
 {
@@ -18,7 +19,7 @@ namespace Game.Features.Save.Services
         }
 
         /// <summary>Restores player and inventory from the save file. Returns false when there is no usable save.</summary>
-        public bool TryRestoreFromSave(IPlayerState player, IInventoryState inventory, IQuestState quests)
+        public bool TryRestoreFromSave(IPlayerState player, IInventoryState inventory, IQuestState quests, ISkillState skills)
         {
             if (!_storage.TryLoad(out GameData data))
             {
@@ -26,12 +27,14 @@ namespace Game.Features.Save.Services
                 // Still build the (empty) inventory so a new game can receive items.
                 RestoreInventory(inventory, null);
                 quests?.RestoreQuests(null);
+                skills?.RestoreSkills(null);
                 return false;
             }
 
             RestorePlayer(player, data.player);
             RestoreInventory(inventory, data.inventory);
             quests?.RestoreQuests(data.quests);
+            skills?.RestoreSkills(data.skills);
             return true;
         }
 

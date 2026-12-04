@@ -6,8 +6,16 @@ namespace Game.Features.Character.Model
     public interface IPlayerState
     {
         int Gold { get; set; }
+        int Level { get; set; }
+
+        /// <summary>Experience gathered towards the next level.</summary>
         int Exp { get; set; }
-        int Exps { get; set; }
+
+        /// <summary>Spent to unlock skills and to make them stronger.</summary>
+        int UnlockPoints { get; set; }
+
+        /// <summary>Spent to raise maximum health, energy and spirit.</summary>
+        int UpgradePoints { get; set; }
 
         float MaxHp { get; set; }
         float Hp { get; set; }

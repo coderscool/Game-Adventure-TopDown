@@ -1,0 +1,22 @@
+﻿{
+    "name": "Game.Crafting",
+    "rootNamespace": "",
+    "references": [
+        "Game.Character",
+        "Game.Inventory",
+        "Game.Items",
+        "Game.Shared",
+        "Game.Skills",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

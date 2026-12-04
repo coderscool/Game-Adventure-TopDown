@@ -4,7 +4,7 @@ using UnityEngine;
 using Game.Features.Character.Systems;
 using Game.Features.Combat.Data;
 using Game.Features.Combat.Model;
-using Game.Features.Inventory;
+using Game.Features.Loot.Systems;
 using Game.Features.Quest.Systems;
 
 namespace Game.Features.Combat.Systems
@@ -446,21 +446,12 @@ namespace Game.Features.Combat.Systems
             if (player != null)
             {
                 player.Gold += UnityEngine.Random.Range(_data.GoldMin, _data.GoldMax + 1);
-                player.Exp += _data.Exp;
+                player.AddExp(_data.Experience);
+                player.UnlockPoints += _data.UnlockPoints;
+                player.UpgradePoints += _data.UpgradePoints;
             }
 
-            InventoryController inventory = InventoryController.Instance;
-            if (inventory == null)
-                return;
-
-            foreach (EnemyDrop drop in _data.Drops)
-            {
-                if (drop.Item == null || UnityEngine.Random.value > drop.Chance)
-                    continue;
-
-                if (!inventory.AddItem(drop.Item, drop.Amount))
-                    Debug.Log($"Inventory full: {drop.Item.ItemName} was not picked up.");
-            }
+            LootSpawner.Drop(_data.LootTable, _rigidbody.position, _data.DropMode);
         }
 
         private void OnDrawGizmosSelected()

@@ -1,5 +1,6 @@
 ﻿using UnityEngine;
 using UnityEngine.Serialization;
+using Game.Features.Skills.Data;
 
 namespace Game.Features.Items
 {
@@ -24,6 +25,11 @@ namespace Game.Features.Items
         [FormerlySerializedAs("Type")]
         [SerializeField] private ItemType _type;
 
+        [Header("Using")]
+        [Tooltip("Optional. The player needs this skill at this level to USE the item (it can still be picked up or bought). Leave the skill empty for no limit.")]
+        [SerializeField] private UnlockRequirement _requirement;
+
+        public UnlockRequirement Requirement => _requirement;
         public string ItemId => _itemId;
         public string ItemName => _itemName;
         public Sprite Icon => _icon;

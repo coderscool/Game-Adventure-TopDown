@@ -7,6 +7,7 @@
         "Game.Items",
         "Game.Quest",
         "Game.Save",
+        "Game.Skills",
         "Game.World",
         "Cinemachine",
         "UnityEngine.UI"

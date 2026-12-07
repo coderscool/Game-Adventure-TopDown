@@ -1,6 +1,7 @@
 ﻿using TMPro;
 using UnityEngine;
 using UnityEngine.Serialization;
+using Game.Features.Inventory;
 using Game.Features.Inventory.Views;
 using Game.Features.Items;
 using Game.Features.UI;
@@ -63,13 +64,37 @@ namespace Game.Features.ItemDetails
                 return;
             }
 
-            Debug.Log($"{_selected.ItemName} has no use effect yet.");
+            ItemUseResult result = _selected.Use(out string message);
+
+            if (result == ItemUseResult.Used && InventoryController.Instance != null)
+            {
+                InventoryController.Instance.RemoveItem(_selected, 1);
+                if (!InventoryController.Instance.HasItem(_selected))
+                {
+                    Clear();
+                    ShowMessage(message);
+                    return;
+                }
+            }
+
+            if (result == ItemUseResult.NotUsable && string.IsNullOrEmpty(message))
+                message = "Vật phẩm này không dùng trực tiếp được";
+
+            if (!string.IsNullOrEmpty(message))
+                ShowMessage(message);
+        }
+
+        private void ShowMessage(string message)
+        {
+            _nameText.color = _normalColor;
+            _nameText.text = message;
         }
 
         private void Show(ItemData item)
         {
             string requirement = ItemRules.CanUse(item) ? string.Empty : ItemRules.RequirementText(item);
-            _nameText.text = string.IsNullOrEmpty(requirement) ? item.ItemName : item.ItemName + "\n" + requirement;
+            string title = RarityStyle.Colored(item);
+            _nameText.text = string.IsNullOrEmpty(requirement) ? title : title + "\n" + requirement;
             _nameText.color = string.IsNullOrEmpty(requirement) ? _normalColor : BlockedColor;
         }
 

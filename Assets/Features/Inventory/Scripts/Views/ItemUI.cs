@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -59,7 +59,29 @@ namespace Game.Features.Inventory.Views
             _data = newData;
 
             _icon.sprite = newData.Icon;
+            ApplyRarityGlow(newData);
             _amountText.text = amount.ToString();
+        }
+
+        // A coloured outline around the icon for anything above Common. Built in code so the prefab needs no change.
+        private void ApplyRarityGlow(ItemData item)
+        {
+            var glow = _icon.GetComponent<Outline>();
+
+            if (item.Rarity == ItemRarity.Common)
+            {
+                if (glow != null)
+                    glow.enabled = false;
+
+                return;
+            }
+
+            if (glow == null)
+                glow = _icon.gameObject.AddComponent<Outline>();
+
+            glow.enabled = true;
+            glow.effectColor = RarityStyle.ColorOf(item.Rarity);
+            glow.effectDistance = new Vector2(2f, 2f);
         }
 
         public void SetRootCanvas(Canvas canvas)

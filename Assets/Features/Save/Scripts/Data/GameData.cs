@@ -13,5 +13,7 @@ namespace Game.Features.Save.Data
         public InventoryItemData[] inventory;
         public QuestProgressData[] quests;
         public SkillProgressData[] skills;
+        public string[] recipes;
+        public string equipped;
     }
 }

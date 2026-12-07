@@ -5,6 +5,7 @@
         Success,
         MissingIngredients,
         Locked,
+        NotLearned,
         NotEnoughGold,
         InventoryFull,
         Invalid

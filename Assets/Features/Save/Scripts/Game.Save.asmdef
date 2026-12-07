@@ -1,8 +1,10 @@
-{
+﻿{
     "name": "Game.Save",
     "rootNamespace": "",
     "references": [
         "Game.Character",
+        "Game.Crafting",
+        "Game.Equipment",
         "Game.Inventory",
         "Game.Items",
         "Game.Quest",

@@ -1,5 +1,7 @@
-using UnityEngine;
+﻿using UnityEngine;
 using Game.Features.Character.Model;
+using Game.Features.Crafting.Interfaces;
+using Game.Features.Equipment.Interfaces;
 using Game.Features.Inventory.Data;
 using Game.Features.Inventory.Interfaces;
 using Game.Features.Quest.Interfaces;
@@ -19,7 +21,7 @@ namespace Game.Features.Save.Services
         }
 
         /// <summary>Restores player and inventory from the save file. Returns false when there is no usable save.</summary>
-        public bool TryRestoreFromSave(IPlayerState player, IInventoryState inventory, IQuestState quests, ISkillState skills)
+        public bool TryRestoreFromSave(IPlayerState player, IInventoryState inventory, IQuestState quests, ISkillState skills, IRecipeState recipes, IEquipmentState equipment)
         {
             if (!_storage.TryLoad(out GameData data))
             {
@@ -28,6 +30,8 @@ namespace Game.Features.Save.Services
                 RestoreInventory(inventory, null);
                 quests?.RestoreQuests(null);
                 skills?.RestoreSkills(null);
+                recipes?.RestoreRecipes(null);
+                equipment?.RestoreEquipment(null);
                 return false;
             }
 
@@ -35,6 +39,8 @@ namespace Game.Features.Save.Services
             RestoreInventory(inventory, data.inventory);
             quests?.RestoreQuests(data.quests);
             skills?.RestoreSkills(data.skills);
+            recipes?.RestoreRecipes(data.recipes);
+            equipment?.RestoreEquipment(data.equipped);
             return true;
         }
 

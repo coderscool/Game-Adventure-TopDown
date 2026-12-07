@@ -1,8 +1,10 @@
-using System.Collections;
+﻿using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Game.Features.Character.Systems;
+using Game.Features.Equipment.Systems;
 using Game.Features.Inventory;
+using Game.Features.Crafting.Systems;
 using Game.Features.Quest.Systems;
 using Game.Features.Save;
 using Game.Features.Save.Interfaces;
@@ -65,7 +67,7 @@ namespace Game.Features.GameFlow.Managers
                 return;
             }
 
-            bool hasSave = _gameLoadService.TryRestoreFromSave(Player.Instance, InventoryController.Instance, QuestManager.Instance, SkillManager.Instance);
+            bool hasSave = _gameLoadService.TryRestoreFromSave(Player.Instance, InventoryController.Instance, QuestManager.Instance, SkillManager.Instance, RecipeKnowledge.Instance, EquipmentManager.Instance);
 
             if (!hasSave)
             {
@@ -143,7 +145,7 @@ namespace Game.Features.GameFlow.Managers
         public bool SaveGame()
         {
             return _saveGameService != null
-                && _saveGameService.TrySave(Player.Instance, InventoryController.Instance, QuestManager.Instance, SkillManager.Instance);
+                && _saveGameService.TrySave(Player.Instance, InventoryController.Instance, QuestManager.Instance, SkillManager.Instance, RecipeKnowledge.Instance, EquipmentManager.Instance);
         }
 
         /// <summary>Loads the map stored in the player's save/state, with the loading screen.</summary>
@@ -256,7 +258,7 @@ namespace Game.Features.GameFlow.Managers
 
             _autoSaveEnabled = false;   // keep the real save untouched while testing one scene
 
-            bool restored = _gameLoadService.TryRestoreFromSave(player, InventoryController.Instance, QuestManager.Instance, SkillManager.Instance);
+            bool restored = _gameLoadService.TryRestoreFromSave(player, InventoryController.Instance, QuestManager.Instance, SkillManager.Instance, RecipeKnowledge.Instance, EquipmentManager.Instance);
             if (!restored) player.Gold = _newGameGold;
 
             Scene scene = SceneManager.GetActiveScene();

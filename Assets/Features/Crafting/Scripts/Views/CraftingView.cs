@@ -35,6 +35,7 @@ namespace Game.Features.Crafting.Views
         private bool _dirty;
         private int _shownGold = -1;
         private InventoryController _watchedInventory;
+        private RecipeKnowledge _watchedKnowledge;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Create()
@@ -100,6 +101,10 @@ namespace Game.Features.Crafting.Views
 
             if (SkillManager.Instance != null)
                 SkillManager.Instance.Changed += MarkDirty;
+
+            _watchedKnowledge = RecipeKnowledge.Instance;
+            if (_watchedKnowledge != null)
+                _watchedKnowledge.Changed += MarkDirty;
         }
 
         private void Unwatch()
@@ -111,6 +116,11 @@ namespace Game.Features.Crafting.Views
 
             if (SkillManager.Instance != null)
                 SkillManager.Instance.Changed -= MarkDirty;
+
+            if (_watchedKnowledge != null)
+                _watchedKnowledge.Changed -= MarkDirty;
+
+            _watchedKnowledge = null;
         }
 
         private void MarkDirty()
@@ -146,7 +156,8 @@ namespace Game.Features.Crafting.Views
 
             foreach (RecipeData recipe in _station.Recipes)
             {
-                if (recipe != null && recipe.Result != null)
+                // Book recipes the player has not learned yet are hidden completely.
+                if (recipe != null && recipe.Result != null && RecipeKnowledge.IsVisible(recipe))
                     BuildRow(recipe, player);
             }
         }
@@ -217,7 +228,7 @@ namespace Game.Features.Crafting.Views
 
             builder.Append("</size>");
 
-            if (!SkillManager.Meets(recipe.Requirement))
+            if (recipe.UnlockMode == RecipeUnlockMode.Level && !SkillManager.Meets(recipe.Requirement))
                 builder.Append($"\n<size=19><color={Bad}>{recipe.Requirement.Describe()}</color></size>");
 
             return builder.ToString();
@@ -232,6 +243,7 @@ namespace Game.Features.Crafting.Views
                 case CraftResult.NotEnoughGold: return "Không đủ vàng";
                 case CraftResult.InventoryFull: return "Túi đồ đã đầy";
                 case CraftResult.Locked: return recipe.Requirement.Describe();
+                case CraftResult.NotLearned: return "Bạn chưa học công thức này";
                 default: return string.Empty;
             }
         }

@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using Game.Features.Character.Systems;
 using Game.Features.Combat.Model;
+using Game.Features.Equipment.Data;
+using Game.Features.Equipment.Systems;
 
 namespace Game.Features.Combat.Systems
 {
@@ -65,15 +67,25 @@ namespace Game.Features.Combat.Systems
 
             direction.Normalize();
 
-            _nextAttackTime = Time.time + _cooldownSeconds;
+            // A held weapon replaces the bare-hand numbers.
+            EquipmentManager equipment = EquipmentManager.Instance;
+            WeaponItem weapon = equipment != null ? equipment.Held as WeaponItem : null;
+
+            float damage = weapon != null ? weapon.Damage : _damage;
+            float range = weapon != null ? weapon.Range : _range;
+            float knockback = weapon != null ? weapon.Knockback : _knockback;
+            float cooldown = weapon != null ? weapon.CooldownSeconds : _cooldownSeconds;
+
+            _nextAttackTime = Time.time + cooldown;
+            equipment?.NotifySwing();
 
             if (_movement != null)
                 _movement.LockInput(_lockSeconds);
 
-            Vector2 center = (Vector2)transform.position + direction * (_range * 0.5f);
+            Vector2 center = (Vector2)transform.position + direction * (range * 0.5f);
             float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
 
-            Collider2D[] colliders = Physics2D.OverlapBoxAll(center, new Vector2(_range, _width), angle);
+            Collider2D[] colliders = Physics2D.OverlapBoxAll(center, new Vector2(range, _width), angle);
             var alreadyHit = new HashSet<IDamageable>();
 
             foreach (Collider2D collider in colliders)
@@ -83,10 +95,10 @@ namespace Game.Features.Combat.Systems
                 if (target == null || target.Team == DamageTeam.Player || !target.IsAlive || !alreadyHit.Add(target))
                     continue;
 
-                target.TakeHit(new HitInfo(_damage, direction, _knockback, DamageTeam.Player));
+                target.TakeHit(new HitInfo(damage, direction, knockback, DamageTeam.Player));
             }
 
-            ShowSlash(center, angle);
+            ShowSlash(center, angle, range);
         }
 
         private void CreateSlash()
@@ -102,12 +114,12 @@ namespace Game.Features.Combat.Systems
             _slash.enabled = false;
         }
 
-        private void ShowSlash(Vector2 center, float angle)
+        private void ShowSlash(Vector2 center, float angle, float range)
         {
             Transform fx = _slash.transform;
             fx.position = center;
             fx.rotation = Quaternion.Euler(0f, 0f, angle);
-            fx.localScale = new Vector3(_range, _width * 0.5f, 1f);
+            fx.localScale = new Vector3(range, _width * 0.5f, 1f);
 
             if (_slashRoutine != null)
                 StopCoroutine(_slashRoutine);

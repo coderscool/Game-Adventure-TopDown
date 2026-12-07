@@ -2,10 +2,9 @@
 using System.Collections;
 using UnityEngine;
 using Game.Features.Combat.Model;
-using Game.Features.Inventory;
-using Game.Features.Items;
 using Game.Features.Loot.Data;
 using Game.Features.Loot.Systems;
+using Game.Features.Tools.Data;
 
 namespace Game.Features.Combat.Systems
 {
@@ -23,8 +22,8 @@ namespace Game.Features.Combat.Systems
         [Tooltip("The player hits for 10 by default, so 30 means three hits.")]
         [Min(1f)]
         [SerializeField] private float _maxHealth = 30f;
-        [Tooltip("Optional. The player must carry this item (an axe, a pickaxe) or hits do nothing.")]
-        [SerializeField] private ItemData _requiredTool;
+        [Tooltip("Optional. The player must carry this kind of tool (an axe, a pickaxe) or hits do nothing. Type None = no tool needed.")]
+        [SerializeField] private ToolRequirement _tool;
 
         [Header("Loot")]
         [SerializeField] private LootTable _lootTable;
@@ -73,10 +72,10 @@ namespace Game.Features.Combat.Systems
             if (_isBroken || hit.SourceTeam != DamageTeam.Player)
                 return;
 
-            if (_requiredTool != null && !PlayerHasTool())
+            if (!_tool.IsMet())
             {
                 _flasher.Flash(RefusedTint, 0.15f);
-                Debug.Log($"You need {_requiredTool.ItemName} to break this.");
+                Debug.Log(_tool.Describe());
                 return;
             }
 
@@ -91,12 +90,6 @@ namespace Game.Features.Combat.Systems
         public void ApplyUsedState()
         {
             Break(false);
-        }
-
-        private bool PlayerHasTool()
-        {
-            InventoryController inventory = InventoryController.Instance;
-            return inventory != null && inventory.HasItem(_requiredTool);
         }
 
         private void Break(bool giveRewards)

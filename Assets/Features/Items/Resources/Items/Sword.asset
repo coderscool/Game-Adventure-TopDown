@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1da7f2cb8ea4915a74d29b386f3cbc5, type: 3}
+  m_Name: Sword
+  m_EditorClassIdentifier: 
+  _itemId: Sword1
+  _itemName: Sword Art
+  _icon: {fileID: -8769382199329527302, guid: f8d93ae5ad9274d4d99e8c3949a214a9, type: 3}
+  _stackable: 1
+  _maxStack: 99
+  _type: 0
+  _rarity: 0
+  _requirement:
+    _minPlayerLevel: 0
+    _skill: {fileID: 0}
+    _minLevel: 1
+  _heldSprite: {fileID: 0}
+  _heldSize: 0.6
+  _damage: 15
+  _range: 1.4
+  _cooldownSeconds: 0.4
+  _knockback: 5

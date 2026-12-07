@@ -1,5 +1,6 @@
 ﻿using Game.Features.Character.Systems;
 using Game.Features.Crafting.Data;
+using Game.Features.Crafting.Systems;
 using Game.Features.Inventory;
 using Game.Features.Skills.Systems;
 
@@ -14,7 +15,10 @@ namespace Game.Features.Crafting.Services
             if (recipe == null || recipe.Result == null || inventory == null || player == null)
                 return CraftResult.Invalid;
 
-            if (!SkillManager.Meets(recipe.Requirement))
+            if (!RecipeKnowledge.IsVisible(recipe))
+                return CraftResult.NotLearned;
+
+            if (recipe.UnlockMode == RecipeUnlockMode.Level && !SkillManager.Meets(recipe.Requirement))
                 return CraftResult.Locked;
 
             foreach (RecipeIngredient ingredient in recipe.Ingredients)

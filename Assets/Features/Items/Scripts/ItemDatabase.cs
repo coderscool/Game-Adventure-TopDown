@@ -25,6 +25,9 @@ namespace Game.Features.Items
             BuildLookup();
         }
 
+        /// <summary>Every known item (used to look for tools of a type).</summary>
+        public IEnumerable<ItemData> All => _itemsById.Values;
+
         public bool TryGetItem(string id, out ItemData item)
         {
             item = null;

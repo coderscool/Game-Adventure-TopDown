@@ -1,5 +1,7 @@
-using UnityEngine;
+﻿using UnityEngine;
 using Game.Features.Character.Model;
+using Game.Features.Crafting.Interfaces;
+using Game.Features.Equipment.Interfaces;
 using Game.Features.Inventory.Data;
 using Game.Features.Inventory.Interfaces;
 using Game.Features.Quest.Interfaces;
@@ -18,7 +20,7 @@ namespace Game.Features.Save.Services
             _storage = storage;
         }
 
-        public bool TrySave(IPlayerState player, IInventoryState inventory, IQuestState quests, ISkillState skills)
+        public bool TrySave(IPlayerState player, IInventoryState inventory, IQuestState quests, ISkillState skills, IRecipeState recipes, IEquipmentState equipment)
         {
             if (player == null)
             {
@@ -31,7 +33,9 @@ namespace Game.Features.Save.Services
                 player = new PlayerData(player),
                 inventory = inventory != null ? inventory.CaptureInventory() : new InventoryItemData[0],
                 quests = quests != null ? quests.CaptureQuests() : null,
-                skills = skills != null ? skills.CaptureSkills() : null
+                skills = skills != null ? skills.CaptureSkills() : null,
+                recipes = recipes != null ? recipes.CaptureRecipes() : null,
+                equipped = equipment != null ? equipment.CaptureEquipment() : string.Empty
             };
 
             return _storage.TrySave(data);

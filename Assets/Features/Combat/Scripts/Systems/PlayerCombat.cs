@@ -72,7 +72,9 @@ namespace Game.Features.Combat.Systems
             WeaponItem weapon = equipment != null ? equipment.Held as WeaponItem : null;
 
             float damage = weapon != null ? weapon.Damage : _damage;
-            float range = weapon != null ? weapon.Range : _range;
+            HitShape shape = weapon != null ? weapon.Shape : HitShape.Box;
+            float length = weapon != null ? weapon.Length : _range;
+            float width = weapon != null ? weapon.Width : _width;
             float knockback = weapon != null ? weapon.Knockback : _knockback;
             float cooldown = weapon != null ? weapon.CooldownSeconds : _cooldownSeconds;
 
@@ -82,14 +84,36 @@ namespace Game.Features.Combat.Systems
             if (_movement != null)
                 _movement.LockInput(_lockSeconds);
 
-            Vector2 center = (Vector2)transform.position + direction * (range * 0.5f);
+            Vector2 origin = transform.position;
             float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+            Vector2 center;
+            Collider2D[] colliders;
 
-            Collider2D[] colliders = Physics2D.OverlapBoxAll(center, new Vector2(range, _width), angle);
+            switch (shape)
+            {
+                case HitShape.Circle:
+                    center = origin + direction * length;
+                    colliders = Physics2D.OverlapCircleAll(center, length);
+                    break;
+
+                case HitShape.Arc:
+                    center = origin;
+                    colliders = Physics2D.OverlapCircleAll(origin, length);
+                    break;
+
+                default:
+                    center = origin + direction * (length * 0.5f);
+                    colliders = Physics2D.OverlapBoxAll(center, new Vector2(length, width), angle);
+                    break;
+            }
+
             var alreadyHit = new HashSet<IDamageable>();
 
             foreach (Collider2D collider in colliders)
             {
+                if (shape == HitShape.Arc && !IsInsideArc(collider, origin, direction, width))
+                    continue;
+
                 IDamageable target = collider.GetComponentInParent<IDamageable>();
 
                 if (target == null || target.Team == DamageTeam.Player || !target.IsAlive || !alreadyHit.Add(target))
@@ -98,7 +122,14 @@ namespace Game.Features.Combat.Systems
                 target.TakeHit(new HitInfo(damage, direction, knockback, DamageTeam.Player));
             }
 
-            ShowSlash(center, angle, range);
+            ShowSlash(shape, center, angle, length, width);
+        }
+
+        // A fan hits what is inside the radius and within half the angle either side of the facing direction.
+        private static bool IsInsideArc(Collider2D collider, Vector2 origin, Vector2 direction, float arcDegrees)
+        {
+            Vector2 toTarget = collider.ClosestPoint(origin) - origin;
+            return toTarget.sqrMagnitude < 0.0001f || Vector2.Angle(direction, toTarget) <= arcDegrees * 0.5f;
         }
 
         private void CreateSlash()
@@ -114,12 +145,29 @@ namespace Game.Features.Combat.Systems
             _slash.enabled = false;
         }
 
-        private void ShowSlash(Vector2 center, float angle, float range)
+        private void ShowSlash(HitShape shape, Vector2 center, float angle, float length, float width)
         {
             Transform fx = _slash.transform;
             fx.position = center;
             fx.rotation = Quaternion.Euler(0f, 0f, angle);
-            fx.localScale = new Vector3(range, _width * 0.5f, 1f);
+
+            switch (shape)
+            {
+                case HitShape.Circle:
+                    _slash.sprite = PlaceholderSprites.Wedge(360);
+                    fx.localScale = new Vector3(length, length, 1f);
+                    break;
+
+                case HitShape.Arc:
+                    _slash.sprite = PlaceholderSprites.Wedge(Mathf.RoundToInt(width));
+                    fx.localScale = new Vector3(length, length, 1f);
+                    break;
+
+                default:
+                    _slash.sprite = PlaceholderSprites.Square;
+                    fx.localScale = new Vector3(length, width * 0.5f, 1f);
+                    break;
+            }
 
             if (_slashRoutine != null)
                 StopCoroutine(_slashRoutine);

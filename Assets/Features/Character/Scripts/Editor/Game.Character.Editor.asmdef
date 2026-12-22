@@ -2,7 +2,9 @@
     "name": "Game.Character.Editor",
     "rootNamespace": "",
     "references": [
-        "Unity.2D.Sprite.Editor"
+        "Unity.2D.Sprite.Editor",
+        "Game.Character",
+        "Game.Equipment"
     ],
     "includePlatforms": [
         "Editor"

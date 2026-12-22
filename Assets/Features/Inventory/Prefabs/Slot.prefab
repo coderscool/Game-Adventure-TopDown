@@ -101,5 +101,3 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 25aec891de128dd4ba5955fe76b9d830, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  currentItem: {fileID: 0}
-  amount: 0

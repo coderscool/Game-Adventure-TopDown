@@ -1,11 +1,11 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace Game.Features.Character.Systems
 {
     /// <summary>
     /// Third-person orbit camera (Zelda / Genshin style). Put it on a Camera that is a child of the player:
     /// it detaches itself on start and then follows.
-    /// Hold the right mouse button and move the mouse to orbit, Q/E rotate with keys, the wheel zooms.
+    /// Hold the right mouse button and move the mouse to orbit, the wheel zooms. No keyboard keys are used: Q (cycle equipment) and E (interact) belong to the game.
     /// Geometry between the player and the camera pulls the camera in instead of hiding the player.
     /// </summary>
     [RequireComponent(typeof(Camera))]
@@ -26,7 +26,6 @@ namespace Game.Features.Character.Systems
         [SerializeField] private float _minPitch = -10f;
         [SerializeField] private float _maxPitch = 65f;
         [SerializeField] private float _mouseSensitivity = 2f;
-        [SerializeField] private float _rotateSpeed = 100f;
         [SerializeField] private bool _invertY;
 
         [Header("Distance")]
@@ -82,7 +81,7 @@ namespace Game.Features.Character.Systems
             if (_target == null) return;
 
             float dt = Time.deltaTime;
-            ReadInput(dt);
+            ReadInput();
 
             _pivot = Vector3.SmoothDamp(_pivot, PivotGoal(), ref _pivotVelocity, _smoothTime);
             Apply(dt);
@@ -93,9 +92,9 @@ namespace Game.Features.Character.Systems
             return _target.position + Vector3.up * _lookHeight;
         }
 
-        private void ReadInput(float dt)
+        private void ReadInput()
         {
-            bool wantsOrbit = Input.GetMouseButton(1);
+            bool wantsOrbit = Input.GetMouseButton(1) && !Player3DMovement.InputBlocked;
             if (wantsOrbit != _dragging)
                 SetDragging(wantsOrbit);
 
@@ -106,13 +105,10 @@ namespace Game.Features.Character.Systems
                 _pitch += Input.GetAxisRaw("Mouse Y") * _mouseSensitivity * ySign;
             }
 
-            float turn = (Input.GetKey(KeyCode.E) ? 1f : 0f) - (Input.GetKey(KeyCode.Q) ? 1f : 0f);
-            _yaw += turn * _rotateSpeed * dt;
-
             _pitch = Mathf.Clamp(_pitch, _minPitch, _maxPitch);
             _yaw = Mathf.Repeat(_yaw, 360f);
 
-            float scroll = Input.mouseScrollDelta.y;
+            float scroll = Player3DMovement.InputBlocked ? 0f : Input.mouseScrollDelta.y;
             if (Mathf.Abs(scroll) > 0.001f)
                 _distance = Mathf.Clamp(_distance - scroll * _zoomSpeed, _minDistance, _maxDistance);
         }

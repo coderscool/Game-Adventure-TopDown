@@ -1,14 +1,18 @@
 using UnityEngine;
+using UnityEngine.Serialization;
+using Game.Features.Equipment.Data;
 
 namespace Game.Features.Equipment.Systems
 {
     /// <summary>
-    /// Shows the held item's 3D prefab in the 3D player's hand. Put it on the Player3D prefab and point
-    /// <see cref="_socket"/> at the hand socket. Follows EquipmentManager, so Q / the inventory change it.
+    /// Shows the held item's 3D prefab in the 3D player's hand. Put it on the Player3D prefab and point the
+    /// sockets at the hand sockets. Follows EquipmentManager, so Q / the inventory change it.
     /// </summary>
     public class HeldItem3DView : MonoBehaviour
     {
-        [SerializeField] private Transform _socket;
+        [FormerlySerializedAs("_socket")]
+        [SerializeField] private Transform _rightSocket;
+        [SerializeField] private Transform _leftSocket;
 
         private EquipmentManager _manager;
         private GameObject _shown;
@@ -38,12 +42,15 @@ namespace Game.Features.Equipment.Systems
                 _shown = null;
             }
 
-            if (_socket == null || _manager == null || _manager.Held == null) return;
+            if (_manager == null || _manager.Held == null) return;
 
-            GameObject prefab = _manager.Held.HeldPrefab3D;
-            if (prefab == null) return;
+            EquippableItem item = _manager.Held;
+            if (item.HeldPrefab3D == null) return;
 
-            _shown = Instantiate(prefab, _socket);
+            Transform socket = item.Hand == HeldHand.Left ? _leftSocket : _rightSocket;
+            if (socket == null) return;
+
+            _shown = Instantiate(item.HeldPrefab3D, socket);
             _shown.transform.localPosition = Vector3.zero;
             _shown.transform.localRotation = Quaternion.identity;
         }

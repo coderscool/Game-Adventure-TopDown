@@ -50,6 +50,22 @@ namespace Game.Features.Shop.Systems
             CloseIfShowingThisShop();
         }
 
+        // 3D maps (World3DScene): the player has a CharacterController instead of a Collider2D.
+        private void OnTriggerEnter(Collider other)
+        {
+            if (other.CompareTag(GameTags.Player))
+                _isPlayerNear = true;
+        }
+
+        private void OnTriggerExit(Collider other)
+        {
+            if (!other.CompareTag(GameTags.Player))
+                return;
+
+            _isPlayerNear = false;
+            CloseIfShowingThisShop();
+        }
+
         // Also covers leaving the map while the shop is open.
         private void OnDisable()
         {

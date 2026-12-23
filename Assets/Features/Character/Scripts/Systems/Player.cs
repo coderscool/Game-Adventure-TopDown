@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 using UnityEngine.Serialization;
 using Game.Features.Character.Model;
@@ -215,7 +215,7 @@ namespace Game.Features.Character.Systems
         public Vector3 Position
         {
             get => transform.position;
-            set => transform.position = value;
+            set => MoveTransform(value);
         }
 
         private void Awake()
@@ -256,9 +256,29 @@ namespace Game.Features.Character.Systems
         /// <summary>Moves the player instantly and notifies listeners (e.g. the camera).</summary>
         public void WarpTo(Vector3 position)
         {
+            MoveTransform(position);
+            Warped?.Invoke();
+        }
+
+        // In 3D mode the character is a separate body with a CharacterController (which ignores plain
+        // transform.position changes), so switch it off for the move and move this object too.
+        private void MoveTransform(Vector3 position)
+        {
+            Transform body = Player3DMode.Body;
+            if (body != null)
+            {
+                CharacterController controller = body.GetComponent<CharacterController>();
+                bool wasEnabled = controller != null && controller.enabled;
+                if (wasEnabled) controller.enabled = false;
+
+                body.position = position;
+
+                if (wasEnabled) controller.enabled = true;
+            }
+
             transform.position = position;
             Physics2D.SyncTransforms();
-            Warped?.Invoke();
+            Physics.SyncTransforms();
         }
 
         // Bound to a UnityEvent in the GameStart scene - keep the name.

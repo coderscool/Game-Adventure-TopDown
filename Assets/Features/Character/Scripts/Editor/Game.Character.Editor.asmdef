@@ -4,7 +4,9 @@
     "references": [
         "Unity.2D.Sprite.Editor",
         "Game.Character",
-        "Game.Equipment"
+        "Game.Equipment",
+        "Game.Tools",
+        "Game.Items"
     ],
     "includePlatforms": [
         "Editor"

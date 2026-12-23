@@ -26,6 +26,7 @@ MonoBehaviour:
   _heldSprite: {fileID: 0}
   _heldSize: 0.6
   _heldPrefab3D: {fileID: 239017955654821237, guid: 0b1e64dada1e86147b1fe3aeea812e74, type: 3}
+  _hand: 0
   _damage: 15
   _cooldownSeconds: 0.4
   _knockback: 5

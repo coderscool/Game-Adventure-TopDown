@@ -19,8 +19,12 @@ namespace Game.Features.Equipment.Data
         [Tooltip("Optional. Prefab shown in the 3D player's right hand, with its pivot at the grip. Build it with Tools > Character > Setup Held Weapons 3D.")]
         [SerializeField] private GameObject _heldPrefab3D;
 
+        [Tooltip("Which hand of the 3D character holds it. Weapons and tools: Right. Shields: Left.")]
+        [SerializeField] private HeldHand _hand = HeldHand.Right;
+
         public Sprite HeldSprite => _heldSprite != null ? _heldSprite : Icon;
         public GameObject HeldPrefab3D => _heldPrefab3D;
+        public HeldHand Hand => _hand;
         public float HeldSize => Mathf.Max(0.1f, _heldSize);
 
         public override ItemUseResult Use(out string message)

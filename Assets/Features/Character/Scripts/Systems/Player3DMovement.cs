@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace Game.Features.Character.Systems
 {
@@ -13,6 +13,9 @@ namespace Game.Features.Character.Systems
         private static readonly int AttackHash = Animator.StringToHash("Attack");
         private static readonly int HitHash = Animator.StringToHash("Hit");
         private static readonly int DieHash = Animator.StringToHash("Die");
+
+        /// <summary>Set by windows (shop, ...) that need the mouse: stops walking, attacking and camera orbit.</summary>
+        public static bool InputBlocked { get; set; }
 
         private static readonly RaycastHit[] GroundHits = new RaycastHit[16];
 
@@ -39,6 +42,7 @@ namespace Game.Features.Character.Systems
         [SerializeField] private Animator _animator;
         [SerializeField] private Camera _camera;
 
+        private Transform _follower;
         private CharacterController _controller;
         private Vector3 _velocity;
         private float _speed;
@@ -63,41 +67,24 @@ namespace Game.Features.Character.Systems
             LockInput(float.MaxValue * 0.5f);
         }
 
+        /// <summary>Gives the controller the camera and the model animator (set by Player3DMode right after adding it).</summary>
+        public void Setup(Camera cam, Animator animator, Transform follower)
+        {
+            _camera = cam;
+            _animator = animator;
+            _follower = follower;
+        }
+
+        // The game's Player object (stats, save) stays glued to the 3D body.
+        private void LateUpdate()
+        {
+            if (_follower != null)
+                _follower.position = transform.position;
+        }
+
         private void Awake()
         {
             _controller = GetComponent<CharacterController>();
-            if (_animator == null)
-                _animator = GetComponentInChildren<Animator>();
-            if (_camera == null)
-                _camera = GetComponentInChildren<Camera>(true);
-        }
-
-        private void Start()
-        {
-            DisableLegacy2DRig();
-        }
-
-        /// <summary>
-        /// The bootstrap spawns the 2D player and its camera in every scene. In a 3D scene they would
-        /// read the same keys and fight over the camera, so switch them off here.
-        /// </summary>
-        private void DisableLegacy2DRig()
-        {
-            if (Player.Instance != null && Player.Instance.gameObject != gameObject)
-                Player.Instance.gameObject.SetActive(false);
-
-            foreach (Camera other in FindObjectsByType<Camera>(FindObjectsSortMode.None))
-            {
-                if (other == _camera || other.targetTexture != null) continue;
-
-                other.enabled = false;
-                if (other.CompareTag("MainCamera"))
-                    other.tag = "Untagged";
-
-                var listener = other.GetComponent<AudioListener>();
-                if (listener != null)
-                    listener.enabled = false;
-            }
         }
 
         private void Update()
@@ -106,7 +93,7 @@ namespace Game.Features.Character.Systems
                 _camera = Camera.main;
 
             float dt = Time.deltaTime;
-            bool locked = Time.time < _lockedUntil;
+            bool locked = InputBlocked || Time.time < _lockedUntil;
 
             Vector2 input = locked
                 ? Vector2.zero

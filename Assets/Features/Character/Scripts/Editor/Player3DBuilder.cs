@@ -21,7 +21,8 @@ namespace Game.Features.Character.EditorTools
 
         private const string OutDir = "Assets/Features/Character/Player3D";
         private const string ControllerPath = OutDir + "/Player3D.controller";
-        private const string PrefabPath = OutDir + "/Player3D.prefab";
+        private const string ResourcesDir = "Assets/Features/Character/Resources";
+        private const string PrefabPath = ResourcesDir + "/Player3DVisual.prefab";
 
         [MenuItem("Tools/Character/Build Player 3D")]
         public static void Build()
@@ -49,7 +50,7 @@ namespace Game.Features.Character.EditorTools
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[Player3D] Đã dựng " + PrefabPath + ". Chạy lại Tools > World > Build 3D Island Map 1 để đặt nhân vật vào map.");
+            Debug.Log("[Player3D] Đã dựng " + PrefabPath + ". Tiếp theo chạy Tools > Character > Setup Held Weapons 3D để gắn socket vũ khí vào prefab mới.");
         }
 
         private static void ConfigureAnimationImport()
@@ -170,17 +171,9 @@ namespace Game.Features.Character.EditorTools
         {
             var body = AssetDatabase.LoadAssetAtPath<GameObject>(BodyFbx);
 
-            var root = new GameObject("Player3D");
-            root.tag = "Player";
-
-            var cc = root.AddComponent<CharacterController>();
-            cc.height = 1.8f;
-            cc.radius = 0.35f;
-            cc.center = new Vector3(0f, 0.9f, 0f);
-            cc.stepOffset = 0.4f;
-            cc.slopeLimit = 50f;
-
-            root.AddComponent<Player3DMovement>();
+            // Only the look (model + camera). Player3DMode adds it to the game's Player at runtime,
+            // together with the CharacterController and Player3DMovement.
+            var root = new GameObject("Player3DVisual");
 
             var model = (GameObject)PrefabUtility.InstantiatePrefab(body);
             model.name = "Model";
@@ -224,6 +217,9 @@ namespace Game.Features.Character.EditorTools
             cam.farClipPlane = 600f;
             camGo.AddComponent<AudioListener>();
             camGo.AddComponent<CameraFollow3D>();
+
+            if (!AssetDatabase.IsValidFolder(ResourcesDir))
+                AssetDatabase.CreateFolder("Assets/Features/Character", "Resources");
 
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Object.DestroyImmediate(root);

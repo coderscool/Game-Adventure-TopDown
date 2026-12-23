@@ -14,5 +14,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/IslandMap1.unity
     guid: 3ea96bce47631ff42995f5324198d4b6
+  - enabled: 1
+    path: Assets/Scenes/NoviceMap_3D.unity
+    guid: 44cc97d93c7677042ac2a1e0b0077800
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

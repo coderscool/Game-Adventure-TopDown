@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using Game.Features.Equipment.Data;
 using Game.Features.Equipment.Systems;
+using Game.Features.Tools.Data;
 
 namespace Game.Features.Character.EditorTools
 {
@@ -16,8 +18,11 @@ namespace Game.Features.Character.EditorTools
         private const string TextureDir = PackDir + "Textures/";
 
         private const string OutDir = "Assets/Features/Equipment/Weapons3D";
-        private const string PlayerPrefabPath = "Assets/Features/Character/Player3D/Player3D.prefab";
-        private const string SocketName = "WeaponSocket_R";
+        private const string PlayerPrefabPath = "Assets/Features/Character/Resources/Player3DVisual.prefab";
+        private const string RightSocketName = "WeaponSocket_R";
+        private const string LeftSocketName = "ShieldSocket_L";
+        private const string ItemsDir = "Assets/Features/Items/Resources/Items";
+        private const string PlaceholderIconItem = ItemsDir + "/Sword.asset";
 
         private static readonly string[] Trims = { "Props", "Metal", "Furniture", "Cloth" };
 
@@ -40,12 +45,40 @@ namespace Game.Features.Character.EditorTools
             new WeaponDef("Sword_Bronze", 0.12f),
             new WeaponDef("Axe_Bronze", 0.18f),
             new WeaponDef("Pickaxe_Bronze", 0.22f),
+            new WeaponDef("Shield_Wooden", 0.31f),
         };
 
-        // Item assets that already exist, and the weapon prefab each one should show.
-        private static readonly (string itemPath, string weapon)[] ItemLinks =
+        private enum ItemKind
         {
-            ("Assets/Features/Items/Resources/Items/Sword.asset", "Sword_Bronze"),
+            Weapon,
+            Tool,
+            Shield
+        }
+
+        private sealed class ItemDef
+        {
+            public string File;
+            public ItemKind Kind;
+            public string Id;
+            public string Name;
+            public ToolType Tool;
+
+            public ItemDef(string file, ItemKind kind, string id, string name, ToolType tool = ToolType.None)
+            {
+                File = file;
+                Kind = kind;
+                Id = id;
+                Name = name;
+                Tool = tool;
+            }
+        }
+
+        // The sword already has an item asset (Sword.asset); the others are created here if missing.
+        private static readonly ItemDef[] ItemDefs =
+        {
+            new ItemDef("Axe_Bronze", ItemKind.Tool, "Axe_Bronze", "Rìu đồng", ToolType.Axe),
+            new ItemDef("Pickaxe_Bronze", ItemKind.Tool, "Pickaxe_Bronze", "Cuốc chim đồng", ToolType.Pickaxe),
+            new ItemDef("Shield_Wooden", ItemKind.Shield, "Shield_Wooden", "Khiên gỗ"),
         };
 
         [MenuItem("Tools/Character/Setup Held Weapons 3D")]
@@ -75,8 +108,9 @@ namespace Game.Features.Character.EditorTools
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
-            SetupPlayerSocket();
-            LinkItems();
+            SetupPlayerSockets();
+            LinkSword();
+            CreateItems();
 
             AssetDatabase.SaveAssets();
             Debug.Log("[Weapon] Xong. Prefab vũ khí ở " + OutDir + ". Gán vào item bằng ô 'Held Prefab 3D'.");
@@ -236,50 +270,25 @@ namespace Game.Features.Character.EditorTools
 
         // ---------- player ----------
 
-        private static void SetupPlayerSocket()
+        private static void SetupPlayerSockets()
         {
             GameObject root = PrefabUtility.LoadPrefabContents(PlayerPrefabPath);
             try
             {
-                Transform hand = FindDeep(root.transform, "hand_r");
-                Transform middle = FindDeep(root.transform, "middle_01_r");
-                Transform thumb = FindDeep(root.transform, "thumb_01_r");
-                Transform pinky = FindDeep(root.transform, "pinky_01_r");
-                if (hand == null || middle == null || thumb == null || pinky == null)
-                {
-                    Debug.LogError("[Weapon] Không tìm thấy xương bàn tay phải trong Player3D.");
-                    return;
-                }
-
-                Transform socket = hand.Find(SocketName);
-                if (socket == null)
-                {
-                    // Hand frame measured from the bones in the rest pose:
-                    // fingers = wrist -> middle finger, thumbSide = pinky side -> thumb side.
-                    Vector3 fingers = (middle.position - hand.position).normalized;
-                    Vector3 thumbSide = Vector3.ProjectOnPlane(thumb.position - pinky.position, fingers).normalized;
-
-                    // Blade along the thumb side, cutting edge toward the fingers, flat faces on the palm axis.
-                    Vector3 y = thumbSide;
-                    Vector3 z = Vector3.Cross(fingers, thumbSide).normalized;
-                    if (Vector3.Dot(Vector3.Cross(y, z), fingers) < 0f)
-                        z = -z;
-
-                    socket = new GameObject(SocketName).transform;
-                    socket.SetParent(hand, false);
-                    socket.SetPositionAndRotation(hand.position + (middle.position - hand.position) * 0.45f,
-                        Quaternion.LookRotation(z, y));
-                }
+                Transform right = EnsureSocket(root.transform, 'r', RightSocketName, false);
+                Transform left = EnsureSocket(root.transform, 'l', LeftSocketName, true);
+                if (right == null || left == null) return;
 
                 // Anything baked in earlier (the sample sword) is removed: the Equipment system decides what shows now.
-                for (int i = socket.childCount - 1; i >= 0; i--)
-                    Object.DestroyImmediate(socket.GetChild(i).gameObject);
+                ClearChildren(right);
+                ClearChildren(left);
 
                 var view = root.GetComponent<HeldItem3DView>();
                 if (view == null) view = root.AddComponent<HeldItem3DView>();
 
                 var so = new SerializedObject(view);
-                so.FindProperty("_socket").objectReferenceValue = socket;
+                so.FindProperty("_rightSocket").objectReferenceValue = right;
+                so.FindProperty("_leftSocket").objectReferenceValue = left;
                 so.ApplyModifiedPropertiesWithoutUndo();
 
                 PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
@@ -290,26 +299,133 @@ namespace Game.Features.Character.EditorTools
             }
         }
 
-        private static void LinkItems()
+        /// <summary>
+        /// Weapon socket (backOfHand = false): blade along the thumb side, cutting edge toward the fingers.
+        /// Shield socket (backOfHand = true): shield face toward the back of the hand (the character's rest pose has palms down).
+        /// </summary>
+        private static Transform EnsureSocket(Transform root, char side, string socketName, bool backOfHand)
         {
-            foreach ((string itemPath, string weapon) in ItemLinks)
+            Transform hand = FindDeep(root, "hand_" + side);
+            Transform middle = FindDeep(root, "middle_01_" + side);
+            Transform thumb = FindDeep(root, "thumb_01_" + side);
+            Transform pinky = FindDeep(root, "pinky_01_" + side);
+            if (hand == null || middle == null || thumb == null || pinky == null)
             {
-                var item = AssetDatabase.LoadAssetAtPath<ScriptableObject>(itemPath);
-                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(OutDir + "/Weapon_" + weapon + ".prefab");
-                if (item == null || prefab == null) continue;
+                Debug.LogError("[Weapon] Không tìm thấy xương bàn tay '" + side + "' trong Player3D.");
+                return null;
+            }
 
-                var so = new SerializedObject(item);
-                SerializedProperty property = so.FindProperty("_heldPrefab3D");
-                if (property == null)
+            Transform socket = hand.Find(socketName);
+            if (socket != null) return socket;
+
+            Vector3 fingers = (middle.position - hand.position).normalized;
+            Vector3 thumbSide = Vector3.ProjectOnPlane(thumb.position - pinky.position, fingers).normalized;
+
+            Vector3 y = thumbSide;
+            Vector3 z;
+            Vector3 position = hand.position + (middle.position - hand.position) * 0.45f;
+
+            if (backOfHand)
+            {
+                z = Vector3.ProjectOnPlane(Vector3.up, fingers).normalized;
+                position -= fingers * 0.04f;
+            }
+            else
+            {
+                z = Vector3.Cross(fingers, thumbSide).normalized;
+                if (Vector3.Dot(Vector3.Cross(y, z), fingers) < 0f)
+                    z = -z;
+            }
+
+            socket = new GameObject(socketName).transform;
+            socket.SetParent(hand, false);
+            socket.SetPositionAndRotation(position, Quaternion.LookRotation(z, y));
+            return socket;
+        }
+
+        private static void ClearChildren(Transform parent)
+        {
+            for (int i = parent.childCount - 1; i >= 0; i--)
+                Object.DestroyImmediate(parent.GetChild(i).gameObject);
+        }
+
+        // ---------- items ----------
+
+        private static GameObject WeaponPrefab(string file)
+        {
+            return AssetDatabase.LoadAssetAtPath<GameObject>(OutDir + "/Weapon_" + file + ".prefab");
+        }
+
+        private static void LinkSword()
+        {
+            var item = AssetDatabase.LoadAssetAtPath<ScriptableObject>(ItemsDir + "/Sword.asset");
+            GameObject prefab = WeaponPrefab("Sword_Bronze");
+            if (item == null || prefab == null) return;
+
+            Apply(item, prefab, HeldHand.Right);
+        }
+
+        private static void CreateItems()
+        {
+            var iconSource = AssetDatabase.LoadAssetAtPath<ScriptableObject>(PlaceholderIconItem);
+            Object placeholderIcon = null;
+            if (iconSource != null)
+                placeholderIcon = new SerializedObject(iconSource).FindProperty("_icon").objectReferenceValue;
+
+            foreach (ItemDef def in ItemDefs)
+            {
+                GameObject prefab = WeaponPrefab(def.File);
+                if (prefab == null) continue;
+
+                string path = ItemsDir + "/" + def.Id + ".asset";
+                var item = AssetDatabase.LoadAssetAtPath<ScriptableObject>(path);
+                HeldHand hand = def.Kind == ItemKind.Shield ? HeldHand.Left : HeldHand.Right;
+
+                if (item == null)
                 {
-                    Debug.LogWarning("[Weapon] " + itemPath + " chưa có trường Held Prefab 3D (đợi Unity compile xong rồi chạy lại).");
-                    continue;
+                    item = CreateAsset(def);
+                    AssetDatabase.CreateAsset(item, path);
+
+                    var created = new SerializedObject(item);
+                    created.FindProperty("_itemId").stringValue = def.Id;
+                    created.FindProperty("_itemName").stringValue = def.Name;
+                    created.FindProperty("_icon").objectReferenceValue = placeholderIcon;
+                    created.FindProperty("_stackable").boolValue = false;
+                    created.FindProperty("_maxStack").intValue = 1;
+                    if (def.Kind == ItemKind.Tool)
+                        created.FindProperty("_toolType").intValue = (int)def.Tool;
+                    created.ApplyModifiedPropertiesWithoutUndo();
                 }
 
-                property.objectReferenceValue = prefab;
-                so.ApplyModifiedPropertiesWithoutUndo();
-                EditorUtility.SetDirty(item);
+                Apply(item, prefab, hand);
             }
+        }
+
+        private static ScriptableObject CreateAsset(ItemDef def)
+        {
+            switch (def.Kind)
+            {
+                case ItemKind.Tool: return ScriptableObject.CreateInstance<ToolItem>();
+                case ItemKind.Shield: return ScriptableObject.CreateInstance<ShieldItem>();
+                default: return ScriptableObject.CreateInstance<WeaponItem>();
+            }
+        }
+
+        private static void Apply(ScriptableObject item, GameObject prefab, HeldHand hand)
+        {
+            var so = new SerializedObject(item);
+            SerializedProperty prefabProperty = so.FindProperty("_heldPrefab3D");
+            SerializedProperty handProperty = so.FindProperty("_hand");
+            if (prefabProperty == null || handProperty == null)
+            {
+                Debug.LogWarning("[Weapon] " + item.name + " chưa có trường Held Prefab 3D (đợi Unity compile xong rồi chạy lại).");
+                return;
+            }
+
+            prefabProperty.objectReferenceValue = prefab;
+            handProperty.intValue = (int)hand;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(item);
         }
 
         private static Transform FindDeep(Transform parent, string name)

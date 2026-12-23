@@ -48,6 +48,22 @@ namespace Game.Features.Quest.Systems
             CloseIfTalkingToThisNpc();
         }
 
+        // 3D maps (World3DScene): the player has a CharacterController instead of a Collider2D.
+        private void OnTriggerEnter(Collider other)
+        {
+            if (other.CompareTag(GameTags.Player))
+                _isPlayerNear = true;
+        }
+
+        private void OnTriggerExit(Collider other)
+        {
+            if (!other.CompareTag(GameTags.Player))
+                return;
+
+            _isPlayerNear = false;
+            CloseIfTalkingToThisNpc();
+        }
+
         private void OnDisable()
         {
             _isPlayerNear = false;

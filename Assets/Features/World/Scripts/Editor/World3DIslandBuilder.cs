@@ -14,7 +14,7 @@ namespace Game.Features.World.EditorTools
     /// cây/đá/decor (Stylized Worlds Sampler) và vài props.
     /// Chạy qua menu Tools/World/Build 3D Island Map 1. Chỉ tạo asset mới, không sửa scene 2D.
     /// </summary>
-    public static class World3DIslandBuilder
+    public static partial class World3DIslandBuilder
     {
         private const string DataPath = "Assets/Features/World/Data/Island1_3D.json";
         private const string OutDir = "Assets/Features/World/Generated3D";
@@ -32,7 +32,6 @@ namespace Game.Features.World.EditorTools
         private const string HouseTimber = "Assets/Medieval houses/Timber house/Timber house.fbx";
         private const string HouseCountry = "Assets/MaximeBrunoni/CountryHouse/Art/Meshes/CountryHouse.fbx";
 
-        private const string PlayerPrefabPath = "Assets/Features/Character/Player3D/Player3D.prefab";
         private static readonly Vector2 PlayerSpawn = new Vector2(-6f, 7f);
 
         private const float WaterLevel = -0.7f;
@@ -180,8 +179,7 @@ namespace Game.Features.World.EditorTools
             AssetDatabase.CreateAsset(mesh, meshPath);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
-            BuildLightAndCamera(playerPrefab == null);
+            BuildLightAndCamera(false);
 
             var root = new GameObject("World3D");
 
@@ -212,17 +210,11 @@ namespace Game.Features.World.EditorTools
             PlaceRocks(data, heights, vw, exclusion, root.transform);
             PlaceDecor(data, heights, vw, exclusion, root.transform);
 
-            if (playerPrefab != null)
-            {
-                var player = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab);
-                player.name = "Player3D";
-                float py = SampleHeight(heights, vw, data, PlayerSpawn.x, PlayerSpawn.y);
-                player.transform.position = new Vector3(PlayerSpawn.x, py + 0.3f, PlayerSpawn.y);
-            }
-            else
-            {
-                Debug.LogWarning("[World3D] Chưa có nhân vật 3D. Chạy Tools > Character > Build Player 3D rồi dựng lại map để thêm nhân vật.");
-            }
+            // The game's Player becomes the 3D character at runtime (see Player3DMode); the scene only needs
+            // the marker and the spawn point GameManager/TeleportManager look for.
+            AddWorld3DMarker(root);
+            float py = SampleHeight(heights, vw, data, PlayerSpawn.x, PlayerSpawn.y);
+            AddSpawnPoint(root.transform, "PlayerStart", new Vector3(PlayerSpawn.x, py + 0.3f, PlayerSpawn.y));
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();

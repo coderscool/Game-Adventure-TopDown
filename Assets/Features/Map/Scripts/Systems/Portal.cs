@@ -52,6 +52,24 @@ namespace Game.Features.Map.Systems
                 _isPlayerNear = false;
         }
 
+        // 3D maps (World3DScene): the player has a CharacterController instead of a Collider2D.
+        private void OnTriggerEnter(Collider other)
+        {
+            if (!other.CompareTag(GameTags.Player))
+                return;
+
+            _isPlayerNear = true;
+
+            if (_autoEnter)
+                TryEnter();
+        }
+
+        private void OnTriggerExit(Collider other)
+        {
+            if (other.CompareTag(GameTags.Player))
+                _isPlayerNear = false;
+        }
+
         private void OnDisable()
         {
             _isPlayerNear = false;

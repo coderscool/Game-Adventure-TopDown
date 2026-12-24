@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
@@ -1103,6 +1103,7 @@ namespace Game.Features.World.EditorTools
                 inst.transform.SetPositionAndRotation(new Vector3(tree.x, h, tree.y),
                     Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f));
                 inst.transform.localScale = Vector3.one * s;
+                MakeBreakable(inst, true);
                 placed++;
             }
             Debug.Log("[World3D] Đã đặt " + placed + " cây.");
@@ -1134,6 +1135,7 @@ namespace Game.Features.World.EditorTools
                 inst.transform.SetPositionAndRotation(new Vector3(x, h, z),
                     Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f));
                 inst.transform.localScale = Vector3.one * (0.8f + (float)rng.NextDouble() * 0.8f);
+                MakeBreakable(inst, false);
             }
         }
 

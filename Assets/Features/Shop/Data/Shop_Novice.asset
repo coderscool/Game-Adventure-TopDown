@@ -19,3 +19,5 @@ MonoBehaviour:
     _price: 20
   - _item: {fileID: 11400000, guid: 3c43d520785d3764a9af04126d901406, type: 2}
     _price: 5
+  - _item: {fileID: 11400000, guid: 14689081f73c0704da76d384fdd195e8, type: 2}
+    _price: 5

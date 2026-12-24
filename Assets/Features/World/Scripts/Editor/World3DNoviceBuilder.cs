@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -359,6 +359,49 @@ namespace Game.Features.World.EditorTools
             }
             list.Add(new EditorBuildSettingsScene(scenePath, true));
             EditorBuildSettings.scenes = list.ToArray();
+        }
+
+        // ---------- Cây / đá chặt được ----------
+
+        private const string TreeLootPath = "Assets/Features/Loot/Tables/Loot_Tree.asset";
+        private const string RockLootPath = "Assets/Features/Loot/Tables/Loot_Rock.asset";
+
+        /// <summary>
+        /// Gắn collider + Destructible3D (qua reflection vì asmdef Editor này không tham chiếu Game.Combat)
+        /// để cây bị rìu chặt, đá bị cuốc đập. Số liệu chỉnh sau trong Inspector của từng object.
+        /// </summary>
+        private static void MakeBreakable(GameObject inst, bool tree)
+        {
+            Type type = Type.GetType("Game.Features.Combat.Systems.Destructible3D, Game.Combat");
+            if (type == null) return;
+
+            if (inst.GetComponentInChildren<Collider>() == null)
+            {
+                if (tree)
+                {
+                    var capsule = inst.AddComponent<CapsuleCollider>();
+                    capsule.radius = 0.3f;
+                    capsule.height = 2.6f;
+                    capsule.center = new Vector3(0f, 1.3f, 0f);
+                }
+                else
+                {
+                    var sphere = inst.AddComponent<SphereCollider>();
+                    sphere.radius = 0.7f;
+                    sphere.center = new Vector3(0f, 0.5f, 0f);
+                }
+            }
+
+            Component d = inst.AddComponent(type);
+            var so = new SerializedObject(d);
+            so.FindProperty("_maxHealth").floatValue = tree ? 30f : 40f;
+            so.FindProperty("_tool._type").enumValueIndex = tree ? 1 : 2;   // 1 = Axe, 2 = Pickaxe
+            so.FindProperty("_tool._minTier").intValue = 0;
+            so.FindProperty("_lootTable").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(tree ? TreeLootPath : RockLootPath);
+            so.FindProperty("_style").enumValueIndex = tree ? 0 : 1;        // 0 = Fall, 1 = Pop
+            so.FindProperty("_respawnSeconds").floatValue = 60f;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
     }
 }

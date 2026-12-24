@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _itemId: Shield_Wooden
   _itemName: "Khi\xEAn g\u1ED7"
-  _icon: {fileID: -8769382199329527302, guid: f8d93ae5ad9274d4d99e8c3949a214a9, type: 3}
+  _icon: {fileID: 21300000, guid: 535b452aca07709479cb8a850ff0607c, type: 3}
   _stackable: 0
   _maxStack: 1
   _type: 0

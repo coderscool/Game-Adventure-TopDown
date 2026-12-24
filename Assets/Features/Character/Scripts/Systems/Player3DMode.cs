@@ -134,6 +134,13 @@ namespace Game.Features.Character.Systems
             _movement = _body.AddComponent<Player3DMovement>();
             _movement.Setup(_camera3D, animator, root.transform);
 
+            // Melee lives in Game.Combat, which depends on this assembly, so it is added by name.
+            System.Type combat = System.Type.GetType("Game.Features.Combat.Systems.Player3DCombat, Game.Combat");
+            if (combat != null)
+                _body.AddComponent(combat);
+            else
+                Debug.LogWarning("Player3DMode: Player3DCombat not found; the 3D character cannot attack.");
+
             _active = true;
         }
 

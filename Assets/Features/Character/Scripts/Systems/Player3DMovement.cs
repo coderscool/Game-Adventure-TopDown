@@ -10,7 +10,6 @@ namespace Game.Features.Character.Systems
     public class Player3DMovement : MonoBehaviour
     {
         private static readonly int SpeedHash = Animator.StringToHash("Speed");
-        private static readonly int AttackHash = Animator.StringToHash("Attack");
         private static readonly int HitHash = Animator.StringToHash("Hit");
         private static readonly int DieHash = Animator.StringToHash("Die");
 
@@ -36,8 +35,6 @@ namespace Game.Features.Character.Systems
         [SerializeField] private float _minGroundY = -0.25f;
         [SerializeField] private LayerMask _groundMask = ~0;
 
-        [Header("Combat")]
-        [SerializeField] private float _attackLockSeconds = 0.7f;
 
         [SerializeField] private Animator _animator;
         [SerializeField] private Camera _camera;
@@ -48,6 +45,11 @@ namespace Game.Features.Character.Systems
         private float _speed;
         private float _verticalSpeed;
         private float _lockedUntil;
+
+        public bool IsGrounded => _controller != null && _controller.isGrounded;
+
+        /// <summary>True while a window is open or a swing / hit animation has locked the controls.</summary>
+        public bool IsLocked => InputBlocked || Time.time < _lockedUntil;
 
         /// <summary>Stops walking input for a moment, e.g. while attacking or being hit.</summary>
         public void LockInput(float seconds)
@@ -136,12 +138,6 @@ namespace Game.Features.Character.Systems
             _verticalSpeed += _gravity * dt;
             step.y = _verticalSpeed * dt;
             _controller.Move(step);
-
-            if (!locked && _controller.isGrounded && Input.GetMouseButtonDown(0))
-            {
-                if (_animator != null) _animator.SetTrigger(AttackHash);
-                LockInput(_attackLockSeconds);
-            }
 
             if (_animator != null)
             {

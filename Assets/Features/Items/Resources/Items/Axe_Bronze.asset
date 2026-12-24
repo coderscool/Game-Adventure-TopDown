@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _itemId: Axe_Bronze
   _itemName: "R\xECu \u0111\u1ED3ng"
-  _icon: {fileID: -8769382199329527302, guid: f8d93ae5ad9274d4d99e8c3949a214a9, type: 3}
+  _icon: {fileID: 21300000, guid: de0d27d97f6d3434bb65ea177379b60b, type: 3}
   _stackable: 0
   _maxStack: 1
   _type: 0

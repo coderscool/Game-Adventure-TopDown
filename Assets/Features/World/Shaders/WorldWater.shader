@@ -19,6 +19,7 @@ Shader "World/Water"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_fog
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
@@ -35,6 +36,7 @@ Shader "World/Water"
             {
                 float4 positionCS : SV_POSITION;
                 float3 positionWS : TEXCOORD0;
+                float  fog        : TEXCOORD1;
             };
 
             Varyings vert (Attributes IN)
@@ -43,6 +45,7 @@ Shader "World/Water"
                 VertexPositionInputs p = GetVertexPositionInputs(IN.positionOS.xyz);
                 OUT.positionCS = p.positionCS;
                 OUT.positionWS = p.positionWS;
+                OUT.fog = ComputeFogFactor(p.positionCS.z);
                 return OUT;
             }
 
@@ -50,7 +53,7 @@ Shader "World/Water"
             {
                 float wave = sin(IN.positionWS.x * 0.9 + _Time.y * 1.3) * sin(IN.positionWS.z * 0.8 + _Time.y * 1.1);
                 half3 col = _Color.rgb + wave * 0.03;
-                return half4(col, _Color.a);
+                return half4(MixFog(col, IN.fog), _Color.a);
             }
             ENDHLSL
         }

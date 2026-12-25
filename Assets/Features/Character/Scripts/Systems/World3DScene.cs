@@ -9,5 +9,10 @@ namespace Game.Features.Character.Systems
     [DisallowMultipleComponent]
     public sealed class World3DScene : MonoBehaviour
     {
+        [Tooltip("Mountain maps: the character refuses to step where the ground half a metre ahead drops by more than this. 0 = off.")]
+        [Min(0f)]
+        [SerializeField] private float _maxLedgeDrop;
+
+        public float MaxLedgeDrop => _maxLedgeDrop;
     }
 }

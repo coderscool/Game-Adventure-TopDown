@@ -16,6 +16,12 @@ namespace Game.Features.Character.Systems
         /// <summary>Set by windows (shop, ...) that need the mouse: stops walking, attacking and camera orbit.</summary>
         public static bool InputBlocked { get; set; }
 
+        // Anything higher than this above the feet (tree crown, bridge overhead) is not ground to stand on.
+        private const float StepReach = 0.6f;
+        private const float LedgeProbe = 0.5f;
+
+        private static readonly float[] SlideAngles = { 35f, -35f, 65f, -65f };
+
         private static readonly RaycastHit[] GroundHits = new RaycastHit[16];
 
         [Header("Speed")]
@@ -45,6 +51,9 @@ namespace Game.Features.Character.Systems
         private float _speed;
         private float _verticalSpeed;
         private float _lockedUntil;
+
+        /// <summary>Largest drop the character walks down, measured half a metre ahead. 0 = no limit. Set per map by World3DScene.</summary>
+        public float MaxLedgeDrop { get; set; }
 
         public bool IsGrounded => _controller != null && _controller.isGrounded;
 
@@ -156,10 +165,17 @@ namespace Game.Features.Character.Systems
             if (!IsBlocked(position + step, current)) return step;
 
             var alongX = new Vector3(step.x, 0f, 0f);
-            if (!IsBlocked(position + alongX, current)) return alongX;
+            if (alongX.sqrMagnitude > 1e-8f && !IsBlocked(position + alongX, current)) return alongX;
 
             var alongZ = new Vector3(0f, 0f, step.z);
-            if (!IsBlocked(position + alongZ, current)) return alongZ;
+            if (alongZ.sqrMagnitude > 1e-8f && !IsBlocked(position + alongZ, current)) return alongZ;
+
+            // Edges that do not run along X or Z (a diagonal bridge): slide along them instead of stopping dead.
+            foreach (float angle in SlideAngles)
+            {
+                Vector3 turned = Quaternion.Euler(0f, angle, 0f) * step * Mathf.Cos(angle * Mathf.Deg2Rad);
+                if (!IsBlocked(position + turned, current)) return turned;
+            }
 
             _velocity = Vector3.zero;
             _speed = 0f;
@@ -170,25 +186,53 @@ namespace Game.Features.Character.Systems
         // otherwise a character standing on the shore could not move in any direction.
         private bool IsBlocked(Vector3 target, float currentGroundY)
         {
+            if (IsLedge(target, currentGroundY)) return true;
             if (!TryGroundY(target, out float targetY)) return false;
             return targetY < _minGroundY && targetY <= currentGroundY;
         }
 
+        private bool IsLedge(Vector3 target, float currentGroundY)
+        {
+            // In the air (just spawned, falling) there is no edge to protect.
+            if (MaxLedgeDrop <= 0f || !_controller.isGrounded) return false;
+
+            Vector3 move = target - transform.position;
+            move.y = 0f;
+            if (move.sqrMagnitude < 1e-8f) return false;
+
+            Vector3 ahead = transform.position + move.normalized * Mathf.Max(LedgeProbe, move.magnitude);
+            return !TryGroundY(ahead, out float aheadY) || currentGroundY - aheadY > MaxLedgeDrop;
+        }
+
+        // The ground is the highest surface the character could stand on at that spot: a bridge deck counts,
+        // the valley under it does not, and neither does a crown or roof above the head.
         private bool TryGroundY(Vector3 position, out float groundY)
         {
             Vector3 origin = position + Vector3.up * 30f;
             int count = Physics.RaycastNonAlloc(origin, Vector3.down, GroundHits, 80f, _groundMask, QueryTriggerInteraction.Ignore);
 
             bool any = false;
+            bool standable = false;
             float lowest = float.MaxValue;
+            float highest = float.MinValue;
+            float limit = position.y + StepReach;
+
             for (int i = 0; i < count; i++)
             {
                 if (GroundHits[i].collider == _controller) continue;
+
+                float y = GroundHits[i].point.y;
                 any = true;
-                lowest = Mathf.Min(lowest, GroundHits[i].point.y);
+                lowest = Mathf.Min(lowest, y);
+
+                if (y <= limit)
+                {
+                    standable = true;
+                    highest = Mathf.Max(highest, y);
+                }
             }
 
-            groundY = lowest;
+            groundY = standable ? highest : lowest;
             return any;
         }
     }

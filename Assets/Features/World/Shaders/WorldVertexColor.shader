@@ -18,6 +18,7 @@ Shader "World/VertexColorLit"
             #pragma fragment frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #pragma multi_compile_fog
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -39,6 +40,7 @@ Shader "World/VertexColorLit"
                 float3 positionWS : TEXCOORD0;
                 float3 normalWS   : TEXCOORD1;
                 float4 color      : COLOR;
+                float  fog        : TEXCOORD2;
             };
 
             Varyings vert (Attributes IN)
@@ -49,6 +51,7 @@ Shader "World/VertexColorLit"
                 OUT.positionWS = p.positionWS;
                 OUT.normalWS = TransformObjectToWorldNormal(IN.normalOS);
                 OUT.color = IN.color;
+                OUT.fog = ComputeFogFactor(p.positionCS.z);
                 return OUT;
             }
 
@@ -60,7 +63,7 @@ Shader "World/VertexColorLit"
                 half ndl = saturate(dot(n, mainLight.direction));
                 half3 ambient = SampleSH(n);
                 half3 lit = mainLight.color * (ndl * mainLight.shadowAttenuation * mainLight.distanceAttenuation) + ambient;
-                return half4(IN.color.rgb * lit, 1);
+                return half4(MixFog(IN.color.rgb * lit, IN.fog), 1);
             }
             ENDHLSL
         }

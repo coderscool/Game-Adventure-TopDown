@@ -83,11 +83,12 @@ namespace Game.Features.Character.Systems
         {
             Revert();
 
-            if (Object.FindFirstObjectByType<World3DScene>() != null)
-                Apply();
+            World3DScene marker = Object.FindFirstObjectByType<World3DScene>();
+            if (marker != null)
+                Apply(marker);
         }
 
-        private static void Apply()
+        private static void Apply(World3DScene marker)
         {
             Player player = Player.Instance;
             if (player == null)
@@ -133,6 +134,7 @@ namespace Game.Features.Character.Systems
 
             _movement = _body.AddComponent<Player3DMovement>();
             _movement.Setup(_camera3D, animator, root.transform);
+            _movement.MaxLedgeDrop = marker.MaxLedgeDrop;
 
             // Melee lives in Game.Combat, which depends on this assembly, so it is added by name.
             System.Type combat = System.Type.GetType("Game.Features.Combat.Systems.Player3DCombat, Game.Combat");
